@@ -18,6 +18,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import config
+import cost
+import usage
 from ai_client import make_ai_client
 from deskew import deskew
 from extract import page1_identity, page2_electives
@@ -136,6 +138,7 @@ def run_render_only(pages: list[int]) -> None:
 
 
 def run_pipeline(pages: list[int], resume: bool, out_path: Path) -> None:
+    usage.reset()
     roster = load_roster()
     if not roster:
         raise SystemExit("Empty roster — cannot match names.")
@@ -152,6 +155,8 @@ def run_pipeline(pages: list[int], resume: bool, out_path: Path) -> None:
 
     postprocess(records, roster)
     write_workbook(records, roster, out_path)
+    cost.write_report(config.ARTIFACTS_DIR)
+    cost.log_summary()
 
 
 def run_verify(pages: list[int]) -> None:

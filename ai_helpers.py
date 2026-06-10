@@ -15,6 +15,7 @@ from typing import Any
 
 from PIL import Image
 
+import usage
 from ai_client import build_thinking_kwargs
 from api_retry import retry_api_call
 
@@ -46,17 +47,21 @@ def _inject_determinism(kwargs: dict, provider: str) -> None:
             pass
 
 
-def _collect_stream(stream) -> str:
-    """Consume a streaming chat completion; return the answer text (delta.content).
-    Reasoning chunks (delta.reasoning_content) are discarded."""
+def _collect_stream(stream):
+    """Consume a streaming chat completion; return (answer_text, usage_obj).
+    Reasoning chunks (delta.reasoning_content) are discarded; usage rides on the
+    final no-choices chunk (requires stream_options.include_usage)."""
     parts: list[str] = []
+    last_usage = None
     for chunk in stream:
-        if not chunk.choices:
-            continue
-        c = getattr(chunk.choices[0].delta, "content", None)
-        if c:
-            parts.append(c)
-    return "".join(parts).strip()
+        u = getattr(chunk, "usage", None)
+        if u is not None:
+            last_usage = u
+        if chunk.choices:
+            c = getattr(chunk.choices[0].delta, "content", None)
+            if c:
+                parts.append(c)
+    return "".join(parts).strip(), last_usage
 
 
 def ai_image_call(
@@ -99,15 +104,19 @@ def ai_image_call(
 
     if use_stream:
         kwargs["stream"] = True
+        kwargs["stream_options"] = {"include_usage": True}
 
         def _do() -> str:
-            return _collect_stream(client.chat.completions.create(**kwargs))
+            text, u = _collect_stream(client.chat.completions.create(**kwargs))
+            usage.record_response_usage(model_id, u)
+            return text
     else:
         if response_json:
             kwargs["response_format"] = {"type": "json_object"}
 
         def _do() -> str:
             resp = client.chat.completions.create(**kwargs)
+            usage.record_response_usage(model_id, getattr(resp, "usage", None))
             return resp.choices[0].message.content or ""
 
     try:
@@ -146,6 +155,7 @@ def ai_text_call(
 
     def _do() -> str:
         resp = client.chat.completions.create(**kwargs)
+        usage.record_response_usage(model_id, getattr(resp, "usage", None))
         return resp.choices[0].message.content or ""
 
     try:

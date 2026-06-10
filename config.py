@@ -38,8 +38,9 @@ def _float(name: str, default: float) -> float:
 
 
 # --- Inputs -----------------------------------------------------------------
-FIRST_PAGE_PDF = PROJECT_DIR / "first page.pdf"
-ROSTER_XLSX = PROJECT_DIR / "Namelist and course selection.xlsx"
+INPUT_DIR = PROJECT_DIR / "input files"
+FIRST_PAGE_PDF = INPUT_DIR / "first page.pdf"
+ROSTER_XLSX = INPUT_DIR / "Namelist and course selection.xlsx"
 # The three roster sheets, in homeroom order (note the space in the first name).
 ROSTER_SHEETS = ["A2801 新", "A2802新", "A2803新"]
 ROSTER_HOMEROOMS = {"A2801 新": "A2801", "A2802新": "A2802", "A2803新": "A2803"}
