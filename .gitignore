@@ -1,0 +1,13 @@
+# Secrets + local overrides (config defaults are committed in default.env)
+.env
+
+# Virtualenv
+.venv/
+
+# Run artifacts (resume cache + debug crops) and generated output
+artifacts/
+Course selections (extracted).xlsx
+
+# Python
+__pycache__/
+*.pyc
