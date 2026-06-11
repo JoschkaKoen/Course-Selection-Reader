@@ -118,6 +118,68 @@ def al_course_labels(electives, math_variant: str) -> list[str]:
     return out
 
 
+# --- Per-subject font colors (ARGB) -----------------------------------------
+# Each subject gets its own colour, reused everywhere it appears (subjects-sheet
+# column + the coloured segments inside a student's joined course cell). AP and
+# A-level never share a cell, so analogous disciplines may reuse a hue.
+SUBJECT_COLOR = {
+    "AP_PHYSICS":    "FF3D6CA3",  # steel blue
+    "AP_CHEMISTRY":  "FFB24A41",  # brick
+    "AP_CSP":        "FF3F8159",  # pine green
+    "AP_MICRO_ECON": "FF7E5BA6",  # amethyst
+    "AP_HUMAN_GEO":  "FF8B6A3E",  # bronze
+    "AP_2D_ART":     "FFB45685",  # mauve
+    "FRENCH":        "FF2E8B86",  # teal
+    "JAPANESE":      "FFA63E66",  # raspberry
+    "AP_PSYCHOLOGY": "FFC2772F",  # ochre
+    "AP_MACRO_ECON": "FF44528C",  # indigo
+    "AL_MATH":       "FF2F7E55",  # emerald
+    "AL_PHYSICS":    "FF466F9C",  # denim
+    "AL_CHEMISTRY":  "FFA64C50",  # rosewood
+    "AL_BIOLOGY":    "FF5E924E",  # leaf
+    "AL_CS":         "FF6E5BA0",  # slate violet
+    "AL_ECONOMICS":  "FFA8772F",  # amber
+}
+
+
+def color_for(key: str) -> str:
+    return SUBJECT_COLOR.get(key, "FF000000")
+
+
+# subjects-sheet column header → colour (Physics/Math variants share their base colour)
+AP_COLUMN_COLOR = {"Physics 1": SUBJECT_COLOR["AP_PHYSICS"], "Physics 1+2": SUBJECT_COLOR["AP_PHYSICS"]}
+for _k, _col in AP_KEY_TO_COLUMN.items():
+    AP_COLUMN_COLOR[_col] = SUBJECT_COLOR[_k]
+AL_COLUMN_COLOR = {
+    "Alevel Math": SUBJECT_COLOR["AL_MATH"],
+    "Alevel Math + AS Further Math": SUBJECT_COLOR["AL_MATH"],
+}
+for _k, _col in AL_KEY_TO_COLUMN.items():
+    AL_COLUMN_COLOR[_col] = SUBJECT_COLOR[_k]
+
+
+def ap_course_items(electives, physics_variant: str) -> list[tuple[str, str]]:
+    """(numbered label, canonical key) per ticked AP course, in schema order."""
+    items: list[tuple[str, str]] = []
+    if "AP_PHYSICS" in electives:
+        items.append((AP_PHYSICS_NUMBERED.get(physics_variant, "1 AP Physics 物理 (variant?)"), "AP_PHYSICS"))
+    for k in AP_KEYS:
+        if k != "AP_PHYSICS" and k in electives:
+            items.append((AP_NUMBERED[k], k))
+    return items
+
+
+def al_course_items(electives, math_variant: str) -> list[tuple[str, str]]:
+    """(numbered label, canonical key) per ticked A-level course, in schema order."""
+    items: list[tuple[str, str]] = []
+    if "AL_MATH" in electives:
+        items.append((AL_MATH_NUMBERED.get(math_variant, "— Alevel Math (variant?)"), "AL_MATH"))
+    for k in AL_KEYS:
+        if k != "AL_MATH" and k in electives:
+            items.append((AL_NUMBERED[k], k))
+    return items
+
+
 def ap_subject_columns_for(electives, physics_variant: str) -> list[str]:
     """Which AP subject-columns this student's selections populate."""
     cols: list[str] = []
